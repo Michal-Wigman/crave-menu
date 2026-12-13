@@ -291,13 +291,16 @@ def price_list(items):
         + (f'<div class="li-abv">{d["abv"]:g}% אלכוהול</div>' if d.get("abv") else "")
         + (f'<div class="li-abv{" solid" if d["serve"] == "כוס ובקבוק" else ""}">{esc(d["serve"])}</div>' if d.get("serve") else "")
         + (f'<div class="li-note">{md(d["note"])}</div>' if d.get("note") else "")
+        + ('<div class="li-gallery">' + "".join(f'<img src="images/{esc(im)}" alt="" loading="lazy">' for im in d["images"]) + "</div>"
+           if d.get("images") else "")
         + "</div></li>" for d in items)
     return f'<ul class="plain">{rows}</ul>'
 
 
 def cat_header(cat):
     t = f'<div class="tagline">{esc(cat["tagline"])}</div>' if cat.get("tagline") else ""
-    return f'<div class="cat-head"><div class="en">{esc(cat.get("en", ""))}</div><h1>{esc(cat["name"])}</h1>{t}</div>'
+    hero = f'<img class="hero cat-hero" src="images/{esc(cat["image"])}" alt="">' if cat.get("image") else ""
+    return f'{hero}<div class="cat-head"><div class="en">{esc(cat.get("en", ""))}</div><h1>{esc(cat["name"])}</h1>{t}</div>'
 
 
 def build_category(cat):
@@ -324,8 +327,8 @@ def build_category(cat):
 def build_index():
     cards = []
     for cat in DATA["categories"]:
-        first = next((d for _, ds in groups(cat) for d in ds if d.get("image")), None)
-        img = (f'<img src="images/{esc(first["image"])}" alt="" loading="lazy">' if first and not cat.get("list_only")
+        first = {"image": cat["image"]} if cat.get("image") else next((d for _, ds in groups(cat) for d in ds if d.get("image")), None)
+        img = (f'<img src="images/{esc(first["image"])}" alt="" loading="lazy">' if first
                else f'<div class="noimg">{esc(cat["name"])}</div>')
         subs = " · ".join(s["name"] for s in cat.get("subcategories", []))
         count = sum(len(ds) for _, ds in groups(cat)) + len(list_items(cat))

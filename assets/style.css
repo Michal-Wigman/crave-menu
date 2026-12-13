@@ -191,3 +191,6 @@ img.doneness { border-radius: 12px; border: 1px solid var(--line); margin: 8px 0
 .li-img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; flex: 0 0 auto; background: var(--soft); }
 .li-abv.solid { background: var(--ink); color: #fff; }
 .li-abv + .li-abv { margin-inline-start: 4px; }
+.li-gallery { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.li-gallery img { width: 64px; height: 64px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+.cat-hero { margin-top: 16px; }

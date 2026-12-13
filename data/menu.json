@@ -926,13 +926,24 @@
             },
             {
               "id": "coke",
-              "name": "קוקה קולה, קולה זירו, ספרייט, ספרייט זירו"
+              "name": "קוקה קולה, קולה זירו, ספרייט, ספרייט זירו",
+              "images": [
+                "drink-coke.jpg",
+                "drink-coke-zero.jpg"
+              ]
             },
             {
               "id": "dr-brown",
               "name": "ד״ר בראון / ד״ר פפר",
               "menu": "שאלו את הצוות",
-              "note": "שתייה מוגזת אמריקאית בפחיות. הטעמים משתנים, ולכן בתפריט כתוב לשאול את המלצר."
+              "note": "שתייה מוגזת אמריקאית בפחיות. הטעמים משתנים, ולכן בתפריט כתוב לשאול את המלצר.",
+              "images": [
+                "drink-dr-pepper.jpg",
+                "drink-black-cherry.jpg",
+                "drink-cream-soda.jpg",
+                "drink-ginger-ale.jpg",
+                "drink-root-beer.jpg"
+              ]
             },
             {
               "id": "snapple",
@@ -943,11 +954,20 @@
             {
               "id": "arizona",
               "name": "אריזונה אייס טי",
-              "menu": "אפרסק, אוכמניות, תה ירוק"
+              "menu": "אפרסק, אוכמניות, תה ירוק",
+              "images": [
+                "drink-arizona-peach.jpg",
+                "drink-arizona-blueberry.jpg",
+                "drink-arizona-green.jpg"
+              ]
             },
             {
               "id": "water",
-              "name": "מים מינרלים, פרייה"
+              "name": "מים מינרלים, פרייה",
+              "images": [
+                "drink-water.jpg",
+                "drink-perrier.jpg"
+              ]
             }
           ]
         }
@@ -1288,7 +1308,8 @@
             }
           ]
         }
-      ]
+      ],
+      "image": "strong-island.jpg"
     }
   ],
   "doneness": {
