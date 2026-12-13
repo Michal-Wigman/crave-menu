@@ -79,8 +79,15 @@ section { margin: 22px 0; }
 .choices a { font-weight: 700; }
 .training p { margin: 0 0 10px; }
 .soon { color: var(--muted); font-style: italic; }
-.pn { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 32px; }
-.pn a { text-decoration: none; font-weight: 700; font-size: 15px; }
+.pn { display: flex; gap: 10px; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 36px; }
+.pn a { display: flex; align-items: center; gap: 12px; text-decoration: none; border-radius: 14px; padding: 14px 16px; line-height: 1.25; }
+.pn small { display: block; font-size: 13px; font-weight: 500; opacity: .75; margin-bottom: 2px; }
+.pn .arrow { font-size: 32px; line-height: 1; transition: transform .15s; }
+.pn .next { flex: 1; justify-content: space-between; background: var(--ink); color: #fff; font-size: 21px; font-weight: 900; }
+.pn .next:hover .arrow { transform: translateX(-5px); }
+.pn .prev { flex: 0 1 38%; border: 1.5px solid var(--ink); font-size: 15px; font-weight: 700; }
+.pn .prev .arrow { font-size: 22px; }
+.pn .prev:only-child { flex: 1; }
 .more a { font-weight: 700; }
 
 /* concept (מושג) */

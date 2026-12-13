@@ -194,8 +194,12 @@ def build_dish(i):
     prev_d = DISHES[i - 1][0] if i > 0 else None
     next_d = DISHES[i + 1][0] if i + 1 < len(DISHES) else None
     pn = '<nav class="pn">'
-    pn += f'<a class="prev" href="dish-{prev_d["id"]}.html">› {esc(prev_d["name"])}</a>' if prev_d else "<span></span>"
-    pn += f'<a class="next" href="dish-{next_d["id"]}.html">{esc(next_d["name"])} ‹</a>' if next_d else "<span></span>"
+    if prev_d:
+        pn += (f'<a class="prev" href="dish-{prev_d["id"]}.html"><span class="arrow" aria-hidden="true">→</span>'
+               f'<span><small>הקודמת</small>{esc(prev_d["name"])}</span></a>')
+    if next_d:
+        pn += (f'<a class="next" href="dish-{next_d["id"]}.html"><span><small>המנה הבאה</small>{esc(next_d["name"])}</span>'
+               f'<span class="arrow" aria-hidden="true">←</span></a>')
     pn += "</nav>"
     parts.append(pn)
 
