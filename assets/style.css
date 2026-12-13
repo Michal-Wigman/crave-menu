@@ -207,3 +207,18 @@ img.doneness { border-radius: 12px; border: 1px solid var(--line); margin: 8px 0
 /* next button that leads into a new category */
 .pn .cat-next { background: var(--ink); color: #fff; border: 0; outline: 3px solid var(--ink); outline-offset: 3px; }
 .pn .cat-next small { display: inline-block; background: #fff; color: var(--ink); font-weight: 900; opacity: 1; border-radius: 99px; padding: 1px 10px; margin-bottom: 6px; }
+
+/* end page */
+.end { text-align: center; padding: 28px 0 8px; }
+.end .home-logo { margin: 0 auto 18px; }
+.end-badge { width: 72px; height: 72px; margin: 0 auto 8px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 38px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.end h1 { font-size: 44px; }
+.end-lead { font-size: 19px; margin: 4px 0 20px; }
+.end-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 24px; }
+.end-stats div { background: var(--soft); border-radius: 12px; padding: 12px 6px; }
+.end-stats strong { display: block; font-size: 30px; font-weight: 900; line-height: 1.1; }
+.end-stats span { font-size: 13px; color: var(--muted); }
+.end > p { color: var(--muted); margin: 0 0 4px; }
+.end .dn-banner { text-align: right; }
+.end .pn { text-align: right; }
+.cat-cover img { object-position: 50% 45%; }

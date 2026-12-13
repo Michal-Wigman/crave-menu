@@ -224,7 +224,7 @@ def pn_nav(i):
         pn += (f'<a class="{cls}" href="{next_e["href"]}"><span><small>{label}</small>{esc(next_e["name"])}</span>'
                f'<span class="arrow" aria-hidden="true">←</span></a>')
     else:
-        pn += ('<a class="next" href="index.html"><span><small>סיימתם את כל התפריט!</small>חזרה לתפריט הראשי</span>'
+        pn += ('<a class="next cat-next" href="end.html"><span><small>זהו, הגעתם לסוף</small>לעמוד הסיום</span>'
                '<span class="arrow" aria-hidden="true">←</span></a>')
     return pn + "</nav>"
 
@@ -415,6 +415,31 @@ def build_glossary():
     (DIST / "glossary.html").write_text(page("מושגים", body, "glossary"), encoding="utf-8")
 
 
+def build_end():
+    n_dishes = sum(1 for e in ENTRIES if e["kind"] == "dish")
+    last = ENTRIES[-1]
+    body = f"""
+<section class="end">
+  <img class="home-logo" src="assets/logo.png" alt="CRAVE">
+  <div class="end-badge">✓</div>
+  <h1>כל הכבוד!</h1>
+  <p class="end-lead">עברתם על כל התפריט של קרייב.</p>
+  <div class="end-stats">
+    <div><strong>{len(DATA["categories"])}</strong><span>קטגוריות</span></div>
+    <div><strong>{n_dishes}</strong><span>מנות ומשקאות</span></div>
+    <div><strong>{len(CONCEPTS)}</strong><span>מושגים</span></div>
+  </div>
+  <p>לפני שמתחילים משמרת, כדאי לעבור שוב על:</p>
+  <a class="dn-banner" href="glossary.html"><span>מילון המושגים</span><span class="arrow" aria-hidden="true">←</span></a>
+  <a class="dn-banner" href="doneness.html"><span>מידות עשייה</span><span class="arrow" aria-hidden="true">←</span></a>
+  <nav class="pn">
+    <a class="prev" href="{last["href"]}"><span class="arrow" aria-hidden="true">→</span><span><small>הקודם</small>{esc(last["name"])}</span></a>
+    <a class="next" href="index.html"><span><small>חזרה</small>לתפריט הראשי</span><span class="arrow" aria-hidden="true">←</span></a>
+  </nav>
+</section>"""
+    (DIST / "end.html").write_text(page("סיום", body), encoding="utf-8")
+
+
 def build_doneness():
     dn = DATA["doneness"]
     linked = [d for d, c, s in DISHES if d.get("doneness") or (s or {}).get("doneness") or c.get("doneness")]
@@ -445,6 +470,7 @@ def main():
     build_index()
     build_glossary()
     build_doneness()
+    build_end()
     print(f"built {len(DISHES)} dishes, {len(DATA['categories'])} categories, {len(CONCEPTS)} concepts -> {DIST}")
 
 
