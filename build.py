@@ -163,8 +163,46 @@ def dish_card(d):
             f'<div class="card-en">{esc(d.get("en", ""))}</div></div></a>')
 
 
-def page(title, body, active=""):
-    nav = [("index.html", "תפריט", "menu"), ("glossary.html", "מושגים", "glossary"), ("doneness.html", "מידות עשייה", "doneness")]
+MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
+
+
+def side_nav(here):
+    """Navigation drawer listing every category; the one we're in is open and marked."""
+    here = here or {}
+    cur = here.get("href")
+
+    def link(href, text, cls=""):
+        on = ' aria-current="page"' if href == cur else ""
+        return f'<a class="{cls}" href="{href}"{on}>{esc(text)}</a>'
+
+    rows = [f'<li class="sn-top">{link("index.html", "דף הבית")}</li>']
+    for n, cat in enumerate(DATA["categories"], 1):
+        children = []
+        if "subcategories" in cat:
+            for sub in cat["subcategories"]:
+                href = f'list-{sub["id"]}.html' if sub.get("list_only") else f'cat-{cat["id"]}.html#{sub["id"]}'
+                mine = here.get("sub") == sub["id"]
+                children.append(f'<li class="{"in" if mine else ""}">{link(href, sub["name"])}</li>')
+        else:
+            for d in cat.get("dishes", []):
+                children.append(f'<li>{link("dish-" + d["id"] + ".html", d["name"])}</li>')
+        mine = here.get("cat") == cat["id"]
+        head = link(f'cat-{cat["id"]}.html', f'{n}. {cat["name"]}', "sn-cat" + (" in" if mine else ""))
+        if children:
+            rows.append(f'<li><details{" open" if mine else ""}><summary>{head}<span class="sn-chev" aria-hidden="true"></span></summary>'
+                        f'<ul>{"".join(children)}</ul></details></li>')
+        else:
+            rows.append(f'<li class="sn-flat">{head}</li>')
+    rows.append(f'<li class="sn-top sn-sep">{link("glossary.html", "מילון מושגים")}</li>')
+    rows.append(f'<li class="sn-top">{link("doneness.html", "מידות עשייה")}</li>')
+    rows.append(f'<li class="sn-top">{link("end.html", "סיום")}</li>')
+    return (f'<aside class="side" id="side" aria-label="ניווט בתפריט"><div class="side-head">'
+            f'<span>התפריט</span><button class="side-close" type="button" aria-label="סגירה">✕</button></div>'
+            f'<ul class="sn">{"".join(rows)}</ul></aside><div class="side-dim" hidden></div>')
+
+
+def page(title, body, active="", here=None):
+    nav = [("glossary.html", "מושגים", "glossary"), ("doneness.html", "מידות עשייה", "doneness")]
     links = "".join(f'<a href="{h}"{" class=on" if k == active else ""}>{t}</a>' for h, t, k in nav)
     return f"""<!doctype html>
 <html lang="he" dir="rtl">
@@ -178,13 +216,27 @@ def page(title, body, active=""):
 </head>
 <body>
 <header class="top"><div class="wrap">
+  <button class="menu-btn" type="button" aria-controls="side" aria-expanded="false">{MENU_ICON}<span>תפריט</span></button>
   <a class="logo" href="index.html"><img src="assets/logo.png" alt="CRAVE"></a>
   <nav>{links}</nav>
 </div></header>
+{side_nav(here)}
 <main class="wrap">
 {body}
 </main>
 <footer class="wrap">התלמדות תפריט · קרייב</footer>
+<script>
+(function () {{
+  var b = document.body, btn = document.querySelector('.menu-btn'), dim = document.querySelector('.side-dim');
+  function set(open) {{ b.classList.toggle('side-open', open); btn.setAttribute('aria-expanded', open); dim.hidden = !open; }}
+  btn.addEventListener('click', function () {{ set(!b.classList.contains('side-open')); }});
+  dim.addEventListener('click', function () {{ set(false); }});
+  document.querySelector('.side-close').addEventListener('click', function () {{ set(false); }});
+  document.addEventListener('keydown', function (e) {{ if (e.key === 'Escape') set(false); }});
+  var side = document.getElementById('side'), cur = side.querySelector('[aria-current]');
+  if (cur) side.scrollTop = cur.offsetTop - side.clientHeight / 2;
+}})();
+</script>
 </body>
 </html>
 """
@@ -270,7 +322,7 @@ def build_dish(i):
         parts.append(f'<section><h2>קשור</h2><div class="grid small">{links}</div></section>')
 
     parts.append(pn_nav(i))
-    (DIST / e["href"]).write_text(page(d["name"], "\n".join(parts)), encoding="utf-8")
+    (DIST / e["href"]).write_text(page(d["name"], "\n".join(parts), here={"cat": cat["id"], "sub": (sub or {}).get("id"), "href": e["href"]}), encoding="utf-8")
 
 
 def build_list(i):
@@ -293,7 +345,7 @@ def build_list(i):
         parts.append(price_list(sec["dishes"]))
     parts.append(blocks(node.get("outro", [])))
     parts.append(pn_nav(i))
-    (DIST / e["href"]).write_text(page(e["name"], "\n".join(parts)), encoding="utf-8")
+    (DIST / e["href"]).write_text(page(e["name"], "\n".join(parts), here={"cat": cat["id"], "sub": (sub or {}).get("id"), "href": e["href"]}), encoding="utf-8")
 
 
 DONENESS_BANNER = ('<a class="dn-banner" href="doneness.html">'
@@ -346,7 +398,7 @@ def build_category(i):
         parts.append(DONENESS_BANNER)
     parts.append(blocks(cat.get("outro", [])))
     parts.append(pn_nav(i))
-    (DIST / f'cat-{cat["id"]}.html').write_text(page(cat["name"], "\n".join(parts)), encoding="utf-8")
+    (DIST / f'cat-{cat["id"]}.html').write_text(page(cat["name"], "\n".join(parts), here={"cat": cat["id"], "href": f'cat-{cat["id"]}.html'}), encoding="utf-8")
 
 
 def build_index():
@@ -400,7 +452,7 @@ q.addEventListener('input', () => {{
   if (!res.children.length) res.innerHTML = '<li class="none">לא נמצא</li>';
 }});
 </script>"""
-    (DIST / "index.html").write_text(page("תפריט", body, "menu"), encoding="utf-8")
+    (DIST / "index.html").write_text(page("תפריט", body, "menu", {"href": "index.html"}), encoding="utf-8")
 
 
 def build_glossary():
@@ -412,7 +464,7 @@ def build_glossary():
                     f'<span class="txt"><span class="term">{esc(c["term"])}</span><span class="def">{esc(c["def"])}</span></span></div>'
                     f'<div class="gl-dishes">מופיע ב: {dishes or "—"}</div></article>')
     body = f'<div class="cat-head"><h1>מילון מושגים</h1><div class="tagline">כל המושגים שצריך להכיר, ובאילו מנות הם מופיעים.</div></div>{"".join(rows)}'
-    (DIST / "glossary.html").write_text(page("מושגים", body, "glossary"), encoding="utf-8")
+    (DIST / "glossary.html").write_text(page("מושגים", body, "glossary", {"href": "glossary.html"}), encoding="utf-8")
 
 
 def build_end():
@@ -437,7 +489,7 @@ def build_end():
     <a class="next" href="index.html"><span><small>חזרה</small>לתפריט הראשי</span><span class="arrow" aria-hidden="true">←</span></a>
   </nav>
 </section>"""
-    (DIST / "end.html").write_text(page("סיום", body), encoding="utf-8")
+    (DIST / "end.html").write_text(page("סיום", body, here={"href": "end.html"}), encoding="utf-8")
 
 
 def build_doneness():
@@ -451,7 +503,7 @@ def build_doneness():
             f'<img class="doneness" src="assets/{esc(dn["image"])}" alt="מידות עשייה: רייר, מדיום רייר, מדיום, מדיום וול, וול דאן">'
             f'<p>{md(dn["intro"])}</p>{blocks(dn["blocks"])}'
             f'<h2 class="sub">מנות עם בחירת מידת עשייה</h2><div class="grid small">{"".join(dish_card(d) for d in uniq)}</div>')
-    (DIST / "doneness.html").write_text(page("מידות עשייה", body, "doneness"), encoding="utf-8")
+    (DIST / "doneness.html").write_text(page("מידות עשייה", body, "doneness", {"href": "doneness.html"}), encoding="utf-8")
 
 
 def main():
