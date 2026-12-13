@@ -139,13 +139,17 @@ img.doneness { border-radius: 12px; border: 1px solid var(--line); margin: 8px 0
 .dn-banner:hover .arrow { transform: translateX(-5px); }
 
 /* dish location in the menu */
-.loc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 16px 0 0; padding: 10px 14px; background: var(--ink); color: #fff; border-radius: 12px; }
+.loc { margin: 16px 0 0; padding: 12px 16px 14px; background: var(--ink); color: #fff; border-radius: 12px; }
 .loc a { color: #fff; text-decoration: none; }
-.loc-label { font-size: 13px; opacity: .7; }
-.loc-cat { font-size: 18px; font-weight: 900; }
-.loc-sub { font-size: 16px; font-weight: 700; }
-.loc-sep { opacity: .6; }
-.loc-pos { margin-inline-start: auto; font-size: 12px; opacity: .7; }
+.loc-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; opacity: .75; margin-bottom: 2px; }
+.loc-path { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.loc-cat { font-size: 24px; font-weight: 900; line-height: 1.25; }
+.loc-sub { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.loc-sep { font-size: 20px; opacity: .6; }
+.loc a:hover { text-decoration: underline; }
+
+/* home logo */
+.home-logo { width: min(260px, 70%); height: auto; margin: 4px 0 18px; }
 
 /* list menus (drinks / bar) */
 .plain { list-style: none; padding: 0; margin: 8px 0 16px; }

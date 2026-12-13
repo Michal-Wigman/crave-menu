@@ -2,6 +2,7 @@
 
 Run:  python3 -I build.py
 """
+import hashlib
 import html
 import json
 import re
@@ -12,6 +13,8 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 DATA = json.loads((ROOT / "data" / "menu.json").read_text(encoding="utf-8"))
 CONCEPTS = DATA["concepts"]
+# cache-busting version so phones pick up a new stylesheet right after an update
+CSS_V = hashlib.md5((ROOT / "assets" / "style.css").read_bytes()).hexdigest()[:8]
 
 BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M2 5c3-1.5 6.5-1.5 10 1 3.5-2.5 7-2.5 10-1v14c-3-1.5-6.5-1.5-10 1-3.5-2.5-7-2.5-10-1z M12 6v14"/></svg>'
 TALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v11H10l-5 4v-4H4z"/></svg>'
@@ -125,7 +128,7 @@ def page(title, body, active=""):
 <title>{esc(title)} · התלמדות קרייב</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v={CSS_V}">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -151,7 +154,7 @@ def build_dish(i):
     if sub:
         loc += f'<span class="loc-sep">›</span><a class="loc-sub" href="cat-{cat["id"]}.html#{sub["id"]}">{esc(sub["name"])}</a>'
 
-    parts = [f'<nav class="loc" aria-label="מיקום בתפריט"><span class="loc-label">בתפריט:</span>{loc}{pos}</nav>',
+    parts = [f'<nav class="loc" aria-label="מיקום בתפריט"><div class="loc-top"><span class="loc-label">המנה נמצאת בתפריט תחת</span>{pos}</div><div class="loc-path">{loc}</div></nav>',
              thumb(d, "hero"),
              f'<h1>{esc(d["name"])}</h1>',
              f'<div class="en">{esc(d.get("en", ""))}</div>']
@@ -255,6 +258,7 @@ def build_index():
 
     body = f"""
 <section class="hero-home">
+  <img class="home-logo" src="assets/logo.png" alt="CRAVE">
   <h1>התלמדות תפריט</h1>
   <p>כל המנות של קרייב: מה יש בהן, מה חשוב לדעת ומה להדגיש ללקוח.</p>
   <input id="q" type="search" placeholder="חיפוש מנה או מושג…" autocomplete="off">
