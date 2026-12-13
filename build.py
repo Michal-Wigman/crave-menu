@@ -53,6 +53,8 @@ for cat in DATA["categories"]:
         ENTRIES.append({"kind": "list", "node": cat, "cat": cat, "sub": None,
                         "href": f'cat-{cat["id"]}.html', "name": cat["name"]})
         continue
+    ENTRIES.append({"kind": "cat", "node": cat, "cat": cat, "sub": None,
+                    "href": f'cat-{cat["id"]}.html', "name": cat["name"]})
     for sub, dishes in groups(cat):
         if sub and sub.get("list_only"):
             ENTRIES.append({"kind": "list", "node": sub, "cat": cat, "sub": sub,
@@ -198,6 +200,10 @@ def loc_bar(cat, sub, label, pos=""):
             f'<div class="loc-path">{loc}</div></nav>')
 
 
+def starts_category(e):
+    return e["kind"] == "cat" or (e["kind"] == "list" and e["sub"] is None)
+
+
 def pn_nav(i):
     prev_e = ENTRIES[i - 1] if i > 0 else None
     next_e = ENTRIES[i + 1] if i + 1 < len(ENTRIES) else None
@@ -205,10 +211,21 @@ def pn_nav(i):
     if prev_e:
         pn += (f'<a class="prev" href="{prev_e["href"]}"><span class="arrow" aria-hidden="true">→</span>'
                f'<span><small>הקודם</small>{esc(prev_e["name"])}</span></a>')
+    else:
+        pn += ('<a class="prev" href="index.html"><span class="arrow" aria-hidden="true">→</span>'
+               '<span><small>חזרה</small>לתפריט הראשי</span></a>')
     if next_e:
-        label = "המנה הבאה" if next_e["kind"] == "dish" and next_e["cat"]["id"] != "bar" else "הבא"
-        pn += (f'<a class="next" href="{next_e["href"]}"><span><small>{label}</small>{esc(next_e["name"])}</span>'
+        if starts_category(next_e):
+            cls, label = "next cat-next", "לקטגוריה הבאה"
+        elif next_e["kind"] == "dish" and next_e["cat"]["id"] != "bar":
+            cls, label = "next", "המנה הבאה"
+        else:
+            cls, label = "next", "הבא"
+        pn += (f'<a class="{cls}" href="{next_e["href"]}"><span><small>{label}</small>{esc(next_e["name"])}</span>'
                f'<span class="arrow" aria-hidden="true">←</span></a>')
+    else:
+        pn += ('<a class="next" href="index.html"><span><small>סיימתם את כל התפריט!</small>חזרה לתפריט הראשי</span>'
+               '<span class="arrow" aria-hidden="true">←</span></a>')
     return pn + "</nav>"
 
 
@@ -298,12 +315,19 @@ def price_list(items):
 
 
 def cat_header(cat):
-    t = f'<div class="tagline">{esc(cat["tagline"])}</div>' if cat.get("tagline") else ""
-    hero = f'<img class="hero cat-hero" src="images/{esc(cat["image"])}" alt="">' if cat.get("image") else ""
-    return f'{hero}<div class="cat-head"><div class="en">{esc(cat.get("en", ""))}</div><h1>{esc(cat["name"])}</h1>{t}</div>'
+    num = [c["id"] for c in DATA["categories"]].index(cat["id"]) + 1
+    img = f'<img src="images/{esc(cat["image"])}" alt="">' if cat.get("image") else ""
+    first = next((d for _, ds in groups(cat) for d in ds if d.get("image")), None)
+    if not img and first:
+        img = f'<img src="images/{esc(first["image"])}" alt="">'
+    t = f'<div class="cc-tag">{esc(cat["tagline"])}</div>' if cat.get("tagline") else ""
+    return (f'<header class="cat-cover">{img}<div class="cc-body">'
+            f'<div class="cc-num">קטגוריה {num} מתוך {len(DATA["categories"])}</div>'
+            f'<h1>{esc(cat["name"])}</h1><div class="cc-en">{esc(cat.get("en", ""))}</div>{t}</div></header>')
 
 
-def build_category(cat):
+def build_category(i):
+    cat = ENTRIES[i]["node"]
     parts = [f'<nav class="crumbs"><a href="index.html">תפריט</a> › <span>{esc(cat["name"])}</span></nav>', cat_header(cat)]
     parts.append(blocks(cat.get("intro", [])))
     for sub, dishes in groups(cat):
@@ -321,6 +345,7 @@ def build_category(cat):
     if cat.get("doneness"):
         parts.append(DONENESS_BANNER)
     parts.append(blocks(cat.get("outro", [])))
+    parts.append(pn_nav(i))
     (DIST / f'cat-{cat["id"]}.html').write_text(page(cat["name"], "\n".join(parts)), encoding="utf-8")
 
 
@@ -354,6 +379,7 @@ def build_index():
   <div class="tell mini"><span class="ic">{TALK}</span><span class="txt"><span class="lbl">להדגיש ללקוח</span></span></div>
   <span>משהו שחשוב להגיד ללקוח כשהוא מזמין</span>
 </section>
+<a class="dn-banner" href="{ENTRIES[0]["href"]}"><span>להתחיל ללמוד מההתחלה</span><span class="arrow" aria-hidden="true">←</span></a>
 <h2 class="sub">התפריט</h2>
 <div class="cats">{"".join(cards)}</div>
 <script>
@@ -415,10 +441,7 @@ def main():
         if d.get("image"):
             assert (ROOT / "images" / d["image"]).exists(), d["image"]
     for i, e in enumerate(ENTRIES):
-        (build_dish if e["kind"] == "dish" else build_list)(i)
-    for cat in DATA["categories"]:
-        if not cat.get("list_only"):
-            build_category(cat)
+        {"dish": build_dish, "list": build_list, "cat": build_category}[e["kind"]](i)
     build_index()
     build_glossary()
     build_doneness()

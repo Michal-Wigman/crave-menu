@@ -194,3 +194,16 @@ img.doneness { border-radius: 12px; border: 1px solid var(--line); margin: 8px 0
 .li-gallery { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .li-gallery img { width: 64px; height: 64px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
 .cat-hero { margin-top: 16px; }
+
+/* category cover */
+.cat-cover { background: var(--ink); color: #fff; border-radius: 16px; overflow: hidden; margin: 16px 0 20px; }
+.cat-cover img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.cc-body { padding: 16px 18px 20px; }
+.cc-num { font-size: 13px; font-weight: 700; letter-spacing: .04em; opacity: .7; }
+.cat-cover h1 { color: #fff; font-size: 36px; margin: 2px 0 0; }
+.cc-en { font-size: 14px; opacity: .6; }
+.cc-tag { font-size: 16px; margin-top: 8px; opacity: .9; }
+
+/* next button that leads into a new category */
+.pn .cat-next { background: var(--ink); color: #fff; border: 0; outline: 3px solid var(--ink); outline-offset: 3px; }
+.pn .cat-next small { display: inline-block; background: #fff; color: var(--ink); font-weight: 900; opacity: 1; border-radius: 99px; padding: 1px 10px; margin-bottom: 6px; }
