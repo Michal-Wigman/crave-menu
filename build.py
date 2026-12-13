@@ -176,7 +176,7 @@ def side_nav(here):
         return f'<a class="{cls}" href="{href}"{on}>{esc(text)}</a>'
 
     rows = [f'<li class="sn-top">{link("index.html", "דף הבית")}</li>']
-    for n, cat in enumerate(DATA["categories"], 1):
+    for cat in DATA["categories"]:
         children = []
         if "subcategories" in cat:
             for sub in cat["subcategories"]:
@@ -187,7 +187,7 @@ def side_nav(here):
             for d in cat.get("dishes", []):
                 children.append(f'<li>{link("dish-" + d["id"] + ".html", d["name"])}</li>')
         mine = here.get("cat") == cat["id"]
-        head = link(f'cat-{cat["id"]}.html', f'{n}. {cat["name"]}', "sn-cat" + (" in" if mine else ""))
+        head = link(f'cat-{cat["id"]}.html', cat["name"], "sn-cat" + (" in" if mine else ""))
         if children:
             rows.append(f'<li><details{" open" if mine else ""}><summary>{head}<span class="sn-chev" aria-hidden="true"></span></summary>'
                         f'<ul>{"".join(children)}</ul></details></li>')
@@ -215,16 +215,20 @@ def page(title, body, active="", here=None):
 <link rel="stylesheet" href="assets/style.css?v={CSS_V}">
 </head>
 <body>
+<div class="layout">
+{side_nav(here)}
+<div class="content">
 <header class="top"><div class="wrap">
   <button class="menu-btn" type="button" aria-controls="side" aria-expanded="false">{MENU_ICON}<span>תפריט</span></button>
   <a class="logo" href="index.html"><img src="assets/logo.png" alt="CRAVE"></a>
   <nav>{links}</nav>
 </div></header>
-{side_nav(here)}
 <main class="wrap">
 {body}
 </main>
 <footer class="wrap">התלמדות תפריט · קרייב</footer>
+</div>
+</div>
 <script>
 (function () {{
   var b = document.body, btn = document.querySelector('.menu-btn'), dim = document.querySelector('.side-dim');
