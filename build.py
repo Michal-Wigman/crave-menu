@@ -246,12 +246,12 @@ DONENESS_BANNER = ('<a class="dn-banner" href="doneness.html">'
 
 def price_list(items):
     rows = "".join(
-        f'<li><div class="li-name">{esc(d["name"])}</div>'
+        f'<li>{thumb(d, "li-img") if d.get("image") else ""}<div class="li-body"><div class="li-name">{esc(d["name"])}</div>'
         + (f'<div class="li-sub">{esc(d["sub"])}</div>' if d.get("sub") else "")
         + (f'<div class="li-desc">{esc(d["menu"])}</div>' if d.get("menu") else "")
         + (f'<div class="li-abv">{d["abv"]:g}% אלכוהול</div>' if d.get("abv") else "")
         + (f'<div class="li-note">{md(d["note"])}</div>' if d.get("note") else "")
-        + "</li>" for d in items)
+        + "</div></li>" for d in items)
     return f'<ul class="plain">{rows}</ul>'
 
 

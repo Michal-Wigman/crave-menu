@@ -186,3 +186,6 @@ img.doneness { border-radius: 12px; border: 1px solid var(--line); margin: 8px 0
 .guide-picks span { font-size: 13px; background: #fff; border: 1px solid var(--ink); border-radius: 99px; padding: 1px 8px; }
 .tell .lbl:has(+ ul) { display: block; }
 .tell .lbl:has(+ ul)::after { content: none; }
+.plain li { display: flex; gap: 12px; align-items: flex-start; }
+.li-body { flex: 1; }
+.li-img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; flex: 0 0 auto; background: var(--soft); }
