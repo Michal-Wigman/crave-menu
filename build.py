@@ -177,7 +177,7 @@ def build_dish(i):
     inline, extra = dish_concepts(d)
     if d.get("training"):
         parts.append(f'<section class="training"><h2>מה חשוב לדעת</h2>{blocks(d["training"])}</section>')
-    else:
+    elif d.get("pending"):
         parts.append('<section class="training"><h2>מה חשוב לדעת</h2><p class="soon">הדרכה תתווסף בהמשך.</p></section>')
     if extra:
         title = "מושגים נוספים במנה" if inline else "מושגים במנה"
@@ -198,6 +198,20 @@ def build_dish(i):
     (DIST / f'dish-{d["id"]}.html').write_text(page(d["name"], "\n".join(parts)), encoding="utf-8")
 
 
+DONENESS_BANNER = ('<a class="dn-banner" href="doneness.html"><img src="assets/doneness.jpg" alt="">'
+                   '<span><strong>בואו נדבר על מידות עשייה</strong>'
+                   '<span>מרייר עד וול דאן: מה כל אחת אומרת, ומה להדגיש ללקוח ›</span></span></a>')
+
+
+def price_list(items):
+    rows = "".join(
+        f'<li><div class="li-name">{esc(d["name"])}</div>'
+        + (f'<div class="li-sub">{esc(d["sub"])}</div>' if d.get("sub") else "")
+        + (f'<div class="li-desc">{esc(d["menu"])}</div>' if d.get("menu") else "")
+        + "</li>" for d in items)
+    return f'<ul class="plain">{rows}</ul>'
+
+
 def cat_header(cat):
     t = f'<div class="tagline">{esc(cat["tagline"])}</div>' if cat.get("tagline") else ""
     return f'<div class="cat-head"><div class="en">{esc(cat.get("en", ""))}</div><h1>{esc(cat["name"])}</h1>{t}</div>'
@@ -206,19 +220,20 @@ def cat_header(cat):
 def build_category(cat):
     parts = [f'<nav class="crumbs"><a href="index.html">תפריט</a> › <span>{esc(cat["name"])}</span></nav>', cat_header(cat)]
     parts.append(blocks(cat.get("intro", [])))
-    if cat.get("list_only"):
-        rows = "".join(f'<li><strong>{esc(d["name"])}</strong>{(" · " + esc(d["menu"])) if d.get("menu") else ""}</li>' for d in cat["dishes"])
-        parts.append(f'<ul class="plain">{rows}</ul>')
     for sub, dishes in groups(cat):
         if sub:
             t = f'<div class="tagline">{esc(sub["tagline"])}</div>' if sub.get("tagline") else ""
             parts.append(f'<h2 class="sub" id="{sub["id"]}">{esc(sub["name"])}</h2>{t}')
             parts.append(blocks(sub.get("intro", [])))
         if cat.get("list_only"):
-            continue
-        parts.append(f'<div class="grid">{"".join(dish_card(d) for d in dishes)}</div>')
-    if cat.get("doneness") or any((s or {}).get("doneness") for s, _ in groups(cat)):
-        parts.append('<p class="more"><a href="doneness.html">בואו נדבר על מידות עשייה ›</a></p>')
+            parts.append(price_list(dishes))
+        else:
+            parts.append(f'<div class="grid">{"".join(dish_card(d) for d in dishes)}</div>')
+        if (sub or {}).get("doneness"):
+            parts.append(DONENESS_BANNER)
+    if cat.get("doneness"):
+        parts.append(DONENESS_BANNER)
+    parts.append(blocks(cat.get("outro", [])))
     (DIST / f'cat-{cat["id"]}.html').write_text(page(cat["name"], "\n".join(parts)), encoding="utf-8")
 
 
