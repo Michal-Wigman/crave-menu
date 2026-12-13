@@ -145,12 +145,13 @@ def page(title, body, active=""):
 
 def build_dish(i):
     d, cat, sub = DISHES[i]
-    crumbs = [f'<a href="index.html">תפריט</a>', f'<a href="cat-{cat["id"]}.html">{esc(cat["name"])}</a>']
+    siblings = [x for x, c, sb in DISHES if c is cat and sb is sub]
+    pos = f'<span class="loc-pos">מנה {siblings.index(d) + 1} מתוך {len(siblings)}</span>'
+    loc = f'<a class="loc-cat" href="cat-{cat["id"]}.html">{esc(cat["name"])}</a>'
     if sub:
-        crumbs.append(f'<a href="cat-{cat["id"]}.html#{sub["id"]}">{esc(sub["name"])}</a>')
-    crumbs.append(f'<span>{esc(d["name"])}</span>')
+        loc += f'<span class="loc-sep">›</span><a class="loc-sub" href="cat-{cat["id"]}.html#{sub["id"]}">{esc(sub["name"])}</a>'
 
-    parts = [f'<nav class="crumbs">{" › ".join(crumbs)}</nav>',
+    parts = [f'<nav class="loc" aria-label="מיקום בתפריט"><span class="loc-label">בתפריט:</span>{loc}{pos}</nav>',
              thumb(d, "hero"),
              f'<h1>{esc(d["name"])}</h1>',
              f'<div class="en">{esc(d.get("en", ""))}</div>']
@@ -198,9 +199,8 @@ def build_dish(i):
     (DIST / f'dish-{d["id"]}.html').write_text(page(d["name"], "\n".join(parts)), encoding="utf-8")
 
 
-DONENESS_BANNER = ('<a class="dn-banner" href="doneness.html"><img src="assets/doneness.jpg" alt="">'
-                   '<span><strong>בואו נדבר על מידות עשייה</strong>'
-                   '<span>מרייר עד וול דאן: מה כל אחת אומרת, ומה להדגיש ללקוח ›</span></span></a>')
+DONENESS_BANNER = ('<a class="dn-banner" href="doneness.html">'
+                   '<span>בואו נדבר על מידות עשייה</span><span class="arrow" aria-hidden="true">←</span></a>')
 
 
 def price_list(items):
