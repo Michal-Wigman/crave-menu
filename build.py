@@ -35,26 +35,36 @@ def groups(cat):
     """Yield (subcategory or None, dishes) for a category."""
     if "subcategories" in cat:
         for sub in cat["subcategories"]:
-            yield sub, sub["dishes"]
+            yield sub, sub.get("dishes", [])
     else:
-        yield None, cat["dishes"]
+        yield None, cat.get("dishes", [])
 
 
-DISHES = []  # ordered list of (dish, cat, sub)
+def list_items(node):
+    """Items of a list-only page (drinks): flattened across its sections."""
+    return [d for sec in node.get("sections", []) for d in sec["dishes"]]
+
+
+# Every page in reading order: dish pages and list pages (soft drinks, wine, beer…),
+# so "next" runs through the whole menu: … desserts → soft drinks → alcohol.
+ENTRIES = []
 for cat in DATA["categories"]:
     if cat.get("list_only"):
+        ENTRIES.append({"kind": "list", "node": cat, "cat": cat, "sub": None,
+                        "href": f'cat-{cat["id"]}.html', "name": cat["name"]})
         continue
     for sub, dishes in groups(cat):
+        if sub and sub.get("list_only"):
+            ENTRIES.append({"kind": "list", "node": sub, "cat": cat, "sub": sub,
+                            "href": f'list-{sub["id"]}.html', "name": sub["name"]})
+            continue
         for d in dishes:
-            DISHES.append((d, cat, sub))
-BY_ID = {d["id"]: (d, c, s) for d, c, s in DISHES}
+            ENTRIES.append({"kind": "dish", "node": d, "cat": cat, "sub": sub,
+                            "href": f'dish-{d["id"]}.html', "name": d["name"]})
 
-LIST_ITEMS = {}  # items on list-only pages (drinks, bar), by id
-for cat in DATA["categories"]:
-    if cat.get("list_only"):
-        for sub, dishes in groups(cat):
-            for d in dishes:
-                LIST_ITEMS[d["id"]] = d
+DISHES = [(e["node"], e["cat"], e["sub"]) for e in ENTRIES if e["kind"] == "dish"]
+BY_ID = {d["id"]: (d, c, s) for d, c, s in DISHES}
+LIST_ITEMS = {d["id"]: d for e in ENTRIES if e["kind"] == "list" for d in list_items(e["node"])}
 LIST_ITEMS_BY_KIND = {"abv": [d for d in LIST_ITEMS.values() if "abv" in d]}
 
 
@@ -180,15 +190,34 @@ def page(title, body, active=""):
 
 # ---------- pages ----------
 
-def build_dish(i):
-    d, cat, sub = DISHES[i]
-    siblings = [x for x, c, sb in DISHES if c is cat and sb is sub]
-    pos = f'<span class="loc-pos">מנה {siblings.index(d) + 1} מתוך {len(siblings)}</span>'
+def loc_bar(cat, sub, label, pos=""):
     loc = f'<a class="loc-cat" href="cat-{cat["id"]}.html">{esc(cat["name"])}</a>'
     if sub:
         loc += f'<span class="loc-sep">›</span><a class="loc-sub" href="cat-{cat["id"]}.html#{sub["id"]}">{esc(sub["name"])}</a>'
+    return (f'<nav class="loc" aria-label="מיקום בתפריט"><div class="loc-top"><span class="loc-label">{label}</span>{pos}</div>'
+            f'<div class="loc-path">{loc}</div></nav>')
 
-    parts = [f'<nav class="loc" aria-label="מיקום בתפריט"><div class="loc-top"><span class="loc-label">המנה נמצאת בתפריט תחת</span>{pos}</div><div class="loc-path">{loc}</div></nav>',
+
+def pn_nav(i):
+    prev_e = ENTRIES[i - 1] if i > 0 else None
+    next_e = ENTRIES[i + 1] if i + 1 < len(ENTRIES) else None
+    pn = '<nav class="pn">'
+    if prev_e:
+        pn += (f'<a class="prev" href="{prev_e["href"]}"><span class="arrow" aria-hidden="true">→</span>'
+               f'<span><small>הקודם</small>{esc(prev_e["name"])}</span></a>')
+    if next_e:
+        label = "המנה הבאה" if next_e["kind"] == "dish" and next_e["cat"]["id"] != "bar" else "הבא"
+        pn += (f'<a class="next" href="{next_e["href"]}"><span><small>{label}</small>{esc(next_e["name"])}</span>'
+               f'<span class="arrow" aria-hidden="true">←</span></a>')
+    return pn + "</nav>"
+
+
+def build_dish(i):
+    e = ENTRIES[i]
+    d, cat, sub = e["node"], e["cat"], e["sub"]
+    siblings = [x for x, c, sb in DISHES if c is cat and sb is sub]
+    pos = f'<span class="loc-pos">{siblings.index(d) + 1} מתוך {len(siblings)}</span>'
+    parts = [loc_bar(cat, sub, "נמצא בתפריט תחת", pos),
              thumb(d, "hero"),
              f'<h1>{esc(d["name"])}</h1>',
              f'<div class="en">{esc(d.get("en", ""))}</div>']
@@ -215,8 +244,6 @@ def build_dish(i):
     inline, extra = dish_concepts(d)
     if d.get("training"):
         parts.append(f'<section class="training"><h2>מה חשוב לדעת</h2>{blocks(d["training"])}</section>')
-    elif d.get("pending"):
-        parts.append('<section class="training"><h2>מה חשוב לדעת</h2><p class="soon">הדרכה תתווסף בהמשך.</p></section>')
     if extra:
         title = "מושגים נוספים במנה" if inline else "מושגים במנה"
         parts.append(f'<section class="training"><h2>{title}</h2>{"".join(concept_chip(c) for c in extra)}</section>')
@@ -225,19 +252,31 @@ def build_dish(i):
         links = "".join(dish_card(BY_ID[r][0]) for r in d["related"] if r in BY_ID)
         parts.append(f'<section><h2>קשור</h2><div class="grid small">{links}</div></section>')
 
-    prev_d = DISHES[i - 1][0] if i > 0 else None
-    next_d = DISHES[i + 1][0] if i + 1 < len(DISHES) else None
-    pn = '<nav class="pn">'
-    if prev_d:
-        pn += (f'<a class="prev" href="dish-{prev_d["id"]}.html"><span class="arrow" aria-hidden="true">→</span>'
-               f'<span><small>הקודמת</small>{esc(prev_d["name"])}</span></a>')
-    if next_d:
-        pn += (f'<a class="next" href="dish-{next_d["id"]}.html"><span><small>המנה הבאה</small>{esc(next_d["name"])}</span>'
-               f'<span class="arrow" aria-hidden="true">←</span></a>')
-    pn += "</nav>"
-    parts.append(pn)
+    parts.append(pn_nav(i))
+    (DIST / e["href"]).write_text(page(d["name"], "\n".join(parts)), encoding="utf-8")
 
-    (DIST / f'dish-{d["id"]}.html').write_text(page(d["name"], "\n".join(parts)), encoding="utf-8")
+
+def build_list(i):
+    e = ENTRIES[i]
+    node, cat, sub = e["node"], e["cat"], e["sub"]
+    parts = []
+    if sub:
+        parts.append(loc_bar(cat, None, "נמצא בתפריט תחת"))
+        t = f'<div class="tagline">{esc(node["tagline"])}</div>' if node.get("tagline") else ""
+        parts.append(f'<div class="cat-head"><h1>{esc(node["name"])}</h1>{t}</div>')
+    else:
+        parts.append(f'<nav class="crumbs"><a href="index.html">תפריט</a> › <span>{esc(cat["name"])}</span></nav>')
+        parts.append(cat_header(cat))
+    parts.append(blocks(node.get("intro", [])))
+    for sec in node["sections"]:
+        if sec.get("name"):
+            t = f'<div class="tagline">{esc(sec["tagline"])}</div>' if sec.get("tagline") else ""
+            parts.append(f'<h2 class="sub">{esc(sec["name"])}</h2>{t}')
+        parts.append(blocks(sec.get("intro", [])))
+        parts.append(price_list(sec["dishes"]))
+    parts.append(blocks(node.get("outro", [])))
+    parts.append(pn_nav(i))
+    (DIST / e["href"]).write_text(page(e["name"], "\n".join(parts)), encoding="utf-8")
 
 
 DONENESS_BANNER = ('<a class="dn-banner" href="doneness.html">'
@@ -250,6 +289,7 @@ def price_list(items):
         + (f'<div class="li-sub">{esc(d["sub"])}</div>' if d.get("sub") else "")
         + (f'<div class="li-desc">{esc(d["menu"])}</div>' if d.get("menu") else "")
         + (f'<div class="li-abv">{d["abv"]:g}% אלכוהול</div>' if d.get("abv") else "")
+        + (f'<div class="li-abv{" solid" if d["serve"] == "כוס ובקבוק" else ""}">{esc(d["serve"])}</div>' if d.get("serve") else "")
         + (f'<div class="li-note">{md(d["note"])}</div>' if d.get("note") else "")
         + "</div></li>" for d in items)
     return f'<ul class="plain">{rows}</ul>'
@@ -267,11 +307,12 @@ def build_category(cat):
         if sub:
             t = f'<div class="tagline">{esc(sub["tagline"])}</div>' if sub.get("tagline") else ""
             parts.append(f'<h2 class="sub" id="{sub["id"]}">{esc(sub["name"])}</h2>{t}')
+            if sub.get("list_only"):
+                parts.append(f'<a class="dn-banner" href="list-{sub["id"]}.html"><span>לעמוד {esc(sub["name"])}</span>'
+                             '<span class="arrow" aria-hidden="true">←</span></a>')
+                continue
             parts.append(blocks(sub.get("intro", [])))
-        if cat.get("list_only"):
-            parts.append(price_list(dishes))
-        else:
-            parts.append(f'<div class="grid">{"".join(dish_card(d) for d in dishes)}</div>')
+        parts.append(f'<div class="grid">{"".join(dish_card(d) for d in dishes)}</div>')
         if (sub or {}).get("doneness"):
             parts.append(DONENESS_BANNER)
     if cat.get("doneness"):
@@ -287,7 +328,7 @@ def build_index():
         img = (f'<img src="images/{esc(first["image"])}" alt="" loading="lazy">' if first and not cat.get("list_only")
                else f'<div class="noimg">{esc(cat["name"])}</div>')
         subs = " · ".join(s["name"] for s in cat.get("subcategories", []))
-        count = sum(len(ds) for _, ds in groups(cat))
+        count = sum(len(ds) for _, ds in groups(cat)) + len(list_items(cat))
         meta = subs or f"{count} פריטים"
         cards.append(f'<a class="cat-card" href="cat-{cat["id"]}.html">{img}<div class="cat-body">'
                      f'<div class="cat-name">{esc(cat["name"])}</div><div class="cat-meta">{esc(meta)}</div></div></a>')
@@ -370,10 +411,11 @@ def main():
     for d, _, _ in DISHES:
         if d.get("image"):
             assert (ROOT / "images" / d["image"]).exists(), d["image"]
-    for i in range(len(DISHES)):
-        build_dish(i)
+    for i, e in enumerate(ENTRIES):
+        (build_dish if e["kind"] == "dish" else build_list)(i)
     for cat in DATA["categories"]:
-        build_category(cat)
+        if not cat.get("list_only"):
+            build_category(cat)
     build_index()
     build_glossary()
     build_doneness()
