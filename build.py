@@ -49,6 +49,14 @@ for cat in DATA["categories"]:
             DISHES.append((d, cat, sub))
 BY_ID = {d["id"]: (d, c, s) for d, c, s in DISHES}
 
+LIST_ITEMS = {}  # items on list-only pages (drinks, bar), by id
+for cat in DATA["categories"]:
+    if cat.get("list_only"):
+        for sub, dishes in groups(cat):
+            for d in dishes:
+                LIST_ITEMS[d["id"]] = d
+LIST_ITEMS_BY_KIND = {"abv": [d for d in LIST_ITEMS.values() if "abv" in d]}
+
 
 def dish_concepts(d):
     inline = [b["concept"] for b in d.get("training", []) if "concept" in b]
@@ -77,8 +85,30 @@ def concept_chip(cid, full=True):
 
 
 def tell_box(text):
+    lines = text.split("\n")
+    body = md(lines[0]) if len(lines) == 1 else "<ul>" + "".join(f"<li>{md(l)}</li>" for l in lines) + "</ul>"
     return (f'<div class="tell"><span class="ic">{TALK}</span><span class="txt">'
-            f'<span class="lbl">להדגיש ללקוח</span>{md(text)}</span></div>')
+            f'<span class="lbl">להדגיש ללקוח</span>{body}</span></div>')
+
+
+def beer_scale():
+    beers = sorted(LIST_ITEMS_BY_KIND["abv"], key=lambda b: b["abv"])
+    lo, hi = 4, 9.5
+    rows = "".join(
+        f'<li><span class="bs-name">{esc(b["name"])}</span>'
+        f'<span class="bs-bar"><span style="width:{(b["abv"] - lo) / (hi - lo) * 100:.0f}%"></span></span>'
+        f'<span class="bs-abv">{b["abv"]:g}%</span></li>' for b in beers)
+    return (f'<div class="diagram"><h3>מהקלילה לחזקה</h3><div class="bs-axis"><span>קלילה</span><span>חזקה</span></div>'
+            f'<ul class="beer-scale">{rows}</ul></div>')
+
+
+def beer_guide(items):
+    cards = "".join(
+        f'<div class="guide-card"><div class="guide-ask">מבקשים בירה {esc(g["ask"])}?</div>'
+        f'<div class="guide-picks">{"".join(f"<span>{esc(LIST_ITEMS[pid]['name'])}</span>" for pid in g["picks"])}</div></div>'
+        for g in items)
+    return f'<div class="diagram"><h3>מה להציע?</h3><div class="guide">{cards}</div></div>'
+
 
 
 def blocks(items):
@@ -93,6 +123,10 @@ def blocks(items):
         elif "note" in b:
             paras = "".join(f"<p>{md(t)}</p>" for t in b["text"])
             out.append(f'<div class="note"><div class="label">{esc(b["note"])}</div>{paras}</div>')
+        elif "beer_scale" in b:
+            out.append(beer_scale())
+        elif "guide" in b:
+            out.append(beer_guide(b["guide"]))
         elif "compare" in b:
             cols = "".join(
                 f'<div><h4>{esc(c["title"])}</h4>' + "".join(f"<p>{md(t)}</p>" for t in c["text"]) + "</div>"
@@ -215,6 +249,8 @@ def price_list(items):
         f'<li><div class="li-name">{esc(d["name"])}</div>'
         + (f'<div class="li-sub">{esc(d["sub"])}</div>' if d.get("sub") else "")
         + (f'<div class="li-desc">{esc(d["menu"])}</div>' if d.get("menu") else "")
+        + (f'<div class="li-abv">{d["abv"]:g}% אלכוהול</div>' if d.get("abv") else "")
+        + (f'<div class="li-note">{md(d["note"])}</div>' if d.get("note") else "")
         + "</li>" for d in items)
     return f'<ul class="plain">{rows}</ul>'
 

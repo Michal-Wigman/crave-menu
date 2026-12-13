@@ -164,3 +164,25 @@ img.doneness { border-radius: 12px; border: 1px solid var(--line); margin: 8px 0
 .li-name { font-weight: 700; }
 .li-sub { font-size: 15px; }
 .li-desc { font-size: 14px; color: var(--muted); }
+.li-abv { display: inline-block; font-size: 12px; font-weight: 700; border: 1px solid var(--ink); border-radius: 99px; padding: 0 8px; margin-top: 3px; }
+.li-note { font-size: 15px; margin-top: 4px; }
+.tell ul { margin: 2px 0 0; padding: 0 18px 0 0; }
+.tell li { margin-bottom: 2px; }
+
+/* beer diagrams */
+.diagram { border: 1.5px solid var(--ink); border-radius: 14px; padding: 14px 16px 16px; margin: 16px 0; }
+.diagram h3 { margin: 0 0 10px; font-size: 18px; font-weight: 900; }
+.bs-axis { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 0 6px; padding-right: 128px; padding-left: 44px; }
+.beer-scale { list-style: none; margin: 0; padding: 0; }
+.beer-scale li { display: grid; grid-template-columns: 120px 1fr 40px; align-items: center; gap: 8px; padding: 5px 0; }
+.bs-name { font-weight: 700; font-size: 14px; line-height: 1.3; }
+.bs-bar { height: 12px; background: var(--soft); border-radius: 99px; overflow: hidden; }
+.bs-bar span { display: block; height: 100%; background: var(--ink); border-radius: 99px; min-width: 6%; }
+.bs-abv { font-size: 13px; font-weight: 700; text-align: left; }
+.guide { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.guide-card { background: var(--soft); border-radius: 10px; padding: 10px 12px; }
+.guide-ask { font-weight: 900; margin-bottom: 6px; }
+.guide-picks { display: flex; flex-wrap: wrap; gap: 4px; }
+.guide-picks span { font-size: 13px; background: #fff; border: 1px solid var(--ink); border-radius: 99px; padding: 1px 8px; }
+.tell .lbl:has(+ ul) { display: block; }
+.tell .lbl:has(+ ul)::after { content: none; }
